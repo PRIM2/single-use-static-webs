@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AuNP Functionalization</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+body{
+  font-family:'Segoe UI',Roboto,Helvetica,Arial,sans-serif;
+  background:#f7f6f4;
+  height:100vh;
+  display:grid;
+  grid-template-rows: auto 1fr;
+  grid-template-columns: 1fr 240px; /* Slightly wider side panel */
+  overflow:hidden;
+}
+header{
+  grid-column:1/3;
+  background:#1a237e;
+  color:white;
+  padding:12px 24px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+  z-index: 10;
+}
+header h1{font-size:1.1rem;font-weight:600;letter-spacing:0.5px;}
+#step-label{font-size:0.8rem;background:rgba(255,255,255,0.15);padding:4px 12px;border-radius:20px;font-weight:600;}
+
+#stage{
+  grid-column:1/2;grid-row:2/3;
+  position:relative;
+  overflow:hidden;
+  background:#ede5d6; /* Clean background for the canvas */
+  box-shadow: inset -1px 0 0 rgba(0,0,0,0.05);
+}
+canvas{position:absolute;top:0;left:0;}
+
+aside{
+  grid-column:2/3;grid-row:2/3;
+  background:#fafafa;
+  border-left:1px solid #e0e0e0;
+  display:flex;
+  flex-direction:column;
+  box-shadow: -2px 0 8px rgba(0,0,0,0.02);
+  z-index: 5;
+}
+.info-box{padding:20px 16px;border-bottom:1px solid #e0e0e0;flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:10px;}
+.info-step-num{font-size:0.65rem;font-weight:700;letter-spacing:0.15em;color:#3949ab;text-transform:uppercase;}
+.info-title{font-size:1.05rem;font-weight:700;color:#212121;line-height:1.2;}
+.info-desc{font-size:0.85rem;color:#424242;line-height:1.5;}
+.badge{display:inline-block;padding:5px 12px;border-radius:16px;font-size:0.7rem;font-weight:600;margin-top:5px;align-self:flex-start;}
+.badge-cov{background:#e8f5e9;color:#2e7d32;border:1px solid #a5d6a7;}
+.badge-elec{background:#fff3e0;color:#e65100;border:1px solid #ffcc80;}
+.badge-surf{background:#e3f2fd;color:#1565c0;border:1px solid #90caf9;}
+.nav-box{padding:16px;display:flex;flex-direction:column;gap:12px;align-items:center;border-bottom:1px solid #e0e0e0;background:#ffffff;}
+.btn{width:100%;padding:10px 0;border:none;border-radius:6px;font-size:0.85rem;font-weight:600;cursor:pointer;text-align:center;transition:background 0.2s;}
+.btn-sec{background:#f0f0f0;color:#424242;border:1px solid #d4d4d4;} .btn-sec:hover:not(:disabled){background:#e0e0e0;}
+.btn-pri{background:#3949ab;color:white;box-shadow: 0 2px 4px rgba(57, 73, 171, 0.3);} .btn-pri:hover:not(:disabled){background:#283593;}
+.btn:disabled{opacity:0.4;cursor:not-allowed;box-shadow:none;}
+.step-dots{display:flex;gap:8px;align-items:center;justify-content:center;margin-bottom:4px;}
+.sdot{width:8px;height:8px;border-radius:50%;background:#e0e0e0;cursor:pointer;transition:all 0.3s ease;}
+.sdot:hover{background:#bdbdbd;}
+.sdot.active{background:#3949ab;width:24px;border-radius:4px;}
+.sdot.done{background:#9fa8da;}
+.legend-box{padding:16px;display:flex;flex-direction:column;gap:8px;font-size:0.75rem;font-weight:500;color:#424242;background:#fafafa;}
+.leg-row{display:flex;align-items:center;gap:8px;}
+.leg-dot{width:12px;height:12px;border-radius:50%;border:2px solid;flex-shrink:0;}
+.dot-pos{background:#e3f2fd;border-color:#1e88e5;} .dot-neg{background:#fce4ec;border-color:#e53935;}
+</style>
+</head>
+<body>
+<header>
+  <h1>Electrostatic Functionalization — AuNP Assembly</h1>
+  <span id="step-label">STEP 1 / 4</span>
+</header>
+<div id="stage"><canvas id="cvs"></canvas></div>
+<aside>
+  <div class="info-box">
+    <div class="info-step-num" id="info-step"></div>
+    <div class="info-title"   id="info-title"></div>
+    <div class="info-desc"    id="info-desc"></div>
+    <span class="badge"       id="info-badge"></span>
+  </div>
+  <div class="nav-box">
+    <div class="step-dots" id="dots"></div>
+    <button class="btn btn-sec" id="btn-prev" onclick="changeStep(-1)" disabled>← Previous</button>
+    <button class="btn btn-pri" id="btn-next" onclick="changeStep(1)">Next →</button>
+  </div>
+  <div class="legend-box">
+    <div class="leg-row"><svg width="28" height="6" style="flex-shrink:0"><line x1="0" y1="3" x2="28" y2="3" stroke="#2e7d32" stroke-width="4"/></svg>Covalent bond</div>
+    <div class="leg-row"><svg width="28" height="6" style="flex-shrink:0"><line x1="0" y1="3" x2="28" y2="3" stroke="#e65100" stroke-width="3" stroke-dasharray="6,3"/></svg>Electrostatic</div>
+    <div class="leg-row"><div class="leg-dot dot-pos"></div> Charge (+)</div>
+    <div class="leg-row"><div class="leg-dot dot-neg"></div> Charge (−)</div>
+  </div>
+</aside>
+
+<script>
+const IMAGE_FILES = { aptms:'APTMS-Photoroom.png', oro:'Oro-Photoroom.png', pei:'PEI-Photoroom.png' };
+const STEPS = [
+  {num:'Step 1 · Substrate', title:'Glass Surface with Silanols',
+   desc:'The SiO₂ surface contains reactive <b>Si–OH</b> groups, ready to be functionalized.',
+   badge:'badge-surf', badgeText:'Reactive Si–OH'},
+  {num:'Step 2 · APTMS', title:'Silanization with APTMS',
+   desc:'APTMS forms <b>covalent siloxane bonds (Si–O–Si)</b>. The <b>NH₃⁺</b> groups remain exposed.',
+   badge:'badge-cov', badgeText:'Covalent Si–O–Si Bond'},
+  {num:'Step 3 · AuNPs', title:'Gold Nanoparticle Deposition',
+   desc:'The AuNPs (COO⁻) bind to the NH₃⁺ groups of APTMS through <b>electrostatic interaction</b>.',
+   badge:'badge-elec', badgeText:'Electrostatic (+ / −)'},
+  {num:'Step 4 · PEI', title:'PEI Coating',
+   desc:'<b>PEI</b> (NH₂⁺) binds electrostatically to the <b>citrate (COO⁻)</b> on the AuNPs.',
+   badge:'badge-elec', badgeText:'Electrostatic (+ / −)'}
+];
+
+const IMG={};
+let loaded=0;
+for(const [k,src] of Object.entries(IMAGE_FILES)){
+  const im=new Image();
+  im.onload=im.onerror=()=>{loaded++;if(loaded===3)init();};
+  im.src=src; IMG[k]=im;
+}
+
+let cvs,ctx,W,H,currentStep=0,animId=null;
+const totalSteps=4,animated=[false,false,false,false],prog={};
+
+function init(){
+  cvs=document.getElementById('cvs'); 
+  ctx=cvs.getContext('2d');
+  resize(); 
+  window.addEventListener('resize',resize);
+  const de=document.getElementById('dots');
+  for(let i=0;i<totalSteps;i++){
+    const d=document.createElement('div');
+    d.className='sdot'+(i===0?' active':'');
+    d.onclick=()=>goTo(i); de.appendChild(d);
+  }
+  goTo(0);
+}
+
+// FIX: Pixel density handling (DPI) to avoid blurriness
+function resize(){
+  const st=document.getElementById('stage');
+  W=st.clientWidth; H=st.clientHeight;
+  const dpr = window.devicePixelRatio || 1;
+  cvs.width = W * dpr; 
+  cvs.height = H * dpr;
+  cvs.style.width = W + 'px'; 
+  cvs.style.height = H + 'px';
+  ctx.scale(dpr, dpr);
+  draw();
+}
+
+function getL(step){
+  const subH    = 44;           
+  const subY    = H - subH - 32;
+  const siY     = subY - 18;    
+
+  const xs = [W*0.28, W*0.72];
+
+  const topMargin   = 20;
+  const availableH  = siY - topMargin;
+  const nLayers = step; 
+
+  const slotH   = nLayers > 0 ? availableH / nLayers : availableH;
+  
+  // FIX: Larger images (0.85 instead of 0.68)
+  const molFrac = 0.85; 
+  const molSize = Math.min(slotH * molFrac, W * 0.35);
+  
+  const fs = Math.max(12, Math.min(18, molSize * 0.10));
+
+  function layerCY(idx){
+    const slotBottom = siY - 10 - idx * slotH;
+    return slotBottom - slotH * 0.5;
+  }
+
+  const aptmsCY  = nLayers >= 1 ? layerCY(0) : null;
+  const auCY     = nLayers >= 2 ? layerCY(1) : null;
+  const peiCY    = nLayers >= 3 ? layerCY(2) : null;
+
+  const cooR = molSize * 0.52;
+
+  return {subH,subY,siY, xs, molSize,fs,slotH,
+          aptmsCY, auCY, peiCY, cooR};
+}
+
+// ── Primitives ──
+function chargeBadge(x,y,t,fs){
+  const r=fs*0.9;
+  ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI*2);
+  ctx.fillStyle=t==='+'?'#e3f2fd':'#fce4ec'; ctx.fill();
+  ctx.strokeStyle=t==='+'?'#1e88e5':'#e53935'; ctx.lineWidth=2.5; ctx.stroke();
+  ctx.fillStyle=t==='+'?'#1e88e5':'#e53935';
+  ctx.font=`bold ${Math.round(fs*1.1)}px Arial`;
+  ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(t,x,y);
+}
+
+function covLine(x1,y1,x2,y2){
+  ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2);
+  ctx.strokeStyle='#2e7d32'; ctx.lineWidth=4; ctx.setLineDash([]); ctx.stroke();
+}
+
+function elecLine(x1,y1,x2,y2,a){
+  ctx.globalAlpha=a;
+  ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2);
+  ctx.strokeStyle='#e65100'; ctx.lineWidth=3; ctx.setLineDash([8,5]); ctx.stroke();
+  ctx.setLineDash([]); ctx.globalAlpha=1;
+}
+
+function pill(x,y,txt,col,fs){
+  const f=Math.round(fs);
+  ctx.font=`bold ${f}px Arial`;
+  const tw=ctx.measureText(txt).width+f*1.2, th=f*1.8;
+  ctx.fillStyle=col+'1A'; rr(x-tw/2,y-th/2,tw,th,6); ctx.fill();
+  ctx.strokeStyle=col; ctx.lineWidth=1.5; ctx.setLineDash([]);
+  rr(x-tw/2,y-th/2,tw,th,6); ctx.stroke();
+  ctx.fillStyle=col; ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.fillText(txt,x,y);
+}
+
+function rr(x,y,w,h,r){
+  ctx.beginPath();
+  ctx.moveTo(x+r,y); ctx.lineTo(x+w-r,y); ctx.quadraticCurveTo(x+w,y,x+w,y+r);
+  ctx.lineTo(x+w,y+h-r); ctx.quadraticCurveTo(x+w,y+h,x+w-r,y+h);
+  ctx.lineTo(x+r,y+h); ctx.quadraticCurveTo(x,y+h,x,y+h-r);
+  ctx.lineTo(x,y+r); ctx.quadraticCurveTo(x,y,x+r,y); ctx.closePath();
+}
+
+// FIX: drawMol function adjusted to preserve the original aspect ratio
+function drawMol(img, cx, cy, s) {
+  if (!img || img.naturalWidth === 0) return;
+  const aspect = img.naturalWidth / img.naturalHeight;
+  let w = s, h = s;
+  if (aspect > 1) {
+    h = s / aspect; 
+  } else {
+    w = s * aspect; 
+  }
+  ctx.drawImage(img, cx - w/2, cy - h/2, w, h);
+}
+
+function cooRing(cx,cy,r,n,a,fs){
+  ctx.globalAlpha=a;
+  for(let i=0;i<n;i++){
+    const ang=(i/n)*Math.PI*2-Math.PI/2;
+    const lx=cx+Math.cos(ang)*r, ly=cy+Math.sin(ang)*r;
+    const ox=cx+Math.cos(ang)*(r-fs*1.2), oy=cy+Math.sin(ang)*(r-fs*1.2);
+    ctx.beginPath(); ctx.moveTo(ox,oy); ctx.lineTo(lx-Math.cos(ang)*3,ly-Math.sin(ang)*3);
+    ctx.strokeStyle='#d32f2f'; ctx.lineWidth=1.5; ctx.setLineDash([2,2]); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.font=`bold ${Math.round(fs*0.9)}px Arial`; ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.fillStyle='#d32f2f'; ctx.fillText('COO⁻',lx,ly);
+  }
+  ctx.globalAlpha=1;
+}
+
+function nh2Ring(cx,cy,r,n,a,fs){
+  ctx.globalAlpha=a;
+  for(let i=0;i<n;i++){
+    const ang=Math.PI*0.1+(i/(n-1))*Math.PI*0.8;
+    const lx=cx+Math.cos(ang)*r, ly=cy+Math.sin(ang)*r;
+    const ox=cx+Math.cos(ang)*(r-fs*1.1), oy=cy+Math.sin(ang)*(r-fs*1.1);
+    ctx.beginPath(); ctx.moveTo(ox,oy); ctx.lineTo(lx-Math.cos(ang)*3,ly-Math.sin(ang)*3);
+    ctx.strokeStyle='#1976d2'; ctx.lineWidth=1.5; ctx.setLineDash([2,2]); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.font=`bold ${Math.round(fs*0.9)}px Arial`; ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.fillStyle='#1976d2'; ctx.fillText('NH₂⁺',lx,ly);
+  }
+  ctx.globalAlpha=1;
+}
+
+// ── Scene drawers ──
+function drawSubstrate(lo){
+  const{subY,subH}=lo;
+  const g=ctx.createLinearGradient(0,subY,0,subY+subH);
+  g.addColorStop(0,'#cfd8dc'); g.addColorStop(1,'#90a4ae');
+  ctx.fillStyle=g; ctx.fillRect(0,subY,W,subH);
+  ctx.strokeStyle='#78909c'; ctx.lineWidth=1; ctx.setLineDash([]); ctx.strokeRect(0,subY,W,subH);
+  ctx.fillStyle='#37474f'; ctx.font='bold 14px Arial';
+  ctx.textAlign='center'; ctx.textBaseline='top';
+  ctx.fillText('Glass Surface (SiO₂)',W/2,subY+subH+8);
+}
+
+function drawSi(lo,showOH){
+  const{xs,siY,fs}=lo;
+  xs.forEach(x=>{
+    const g=ctx.createRadialGradient(x-3,siY-3,2,x,siY,14);
+    g.addColorStop(0,'#eceff1'); g.addColorStop(1,'#78909c');
+    ctx.beginPath(); ctx.arc(x,siY,14,0,Math.PI*2);
+    ctx.fillStyle=g; ctx.fill(); ctx.strokeStyle='#546e7a'; ctx.lineWidth=2; ctx.stroke();
+    ctx.fillStyle='white'; ctx.font='bold 12px Arial';
+    ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText('Si',x,siY);
+    if(showOH){
+      ctx.beginPath(); ctx.moveTo(x,siY-14); ctx.lineTo(x,siY-40);
+      ctx.strokeStyle='#90a4ae'; ctx.lineWidth=3; ctx.setLineDash([]); ctx.stroke();
+      pill(x,siY-52,'–OH','#c62828',fs);
+    }
+  });
+}
+
+function layerAPTMS(lo,p){
+  const{xs,siY,molSize,aptmsCY,fs}=lo;
+  if(aptmsCY===null) return;
+  xs.forEach((x,i)=>{
+    const d=i*0.08;
+    const lp=eOut(clamp((p-d)/(1-d*0.4+0.001)));
+    const startCY=aptmsCY-H*0.25;
+    const cy=startCY+(aptmsCY-startCY)*lp;
+    ctx.globalAlpha=clamp(lp*2); drawMol(IMG.aptms,x,cy,molSize); ctx.globalAlpha=1;
+
+    const nh3Y=cy-molSize*0.5-fs*1.1;
+    const nh3LabelX=x-molSize*0.52;
+    if(lp>0.3){
+      ctx.globalAlpha=clamp((lp-0.3)/0.4);
+      pill(nh3LabelX,nh3Y,'NH₃⁺','#1976d2',fs);
+      chargeBadge(nh3LabelX+molSize*0.35,nh3Y-fs*0.8,'+',fs);
+      ctx.globalAlpha=1;
+    }
+    if(lp>0.82){
+      const ba=clamp((lp-0.82)/0.18);
+      ctx.globalAlpha=ba; covLine(x,cy+molSize*0.45,x,siY-14); ctx.globalAlpha=1;
+      if(i===0&&ba>0.5) pill(x-molSize*0.5,(cy+molSize*0.45+siY-14)/2,'Si–O–Si','#2e7d32',fs);
+    }
+  });
+}
+
+function layerAuNP(lo,p){
+  const{xs,molSize,auCY,aptmsCY,cooR,fs}=lo;
+  if(auCY===null) return;
+  const nh3LblY = aptmsCY - molSize*0.5 - fs*1.1;
+  xs.forEach((x,i)=>{
+    const d=i*0.08;
+    const lp=eOut(clamp((p-d)/(1-d*0.4+0.001)));
+    const startCY=auCY-H*0.25;
+    const cy=startCY+(auCY-startCY)*lp;
+    ctx.globalAlpha=clamp(lp*1.8); drawMol(IMG.oro,x,cy,molSize); ctx.globalAlpha=1;
+
+    if(lp>0.4) cooRing(x,cy,cooR,8,clamp((lp-0.4)/0.4),fs);
+
+    if(lp>0.78){
+      const ba=clamp((lp-0.78)/0.22);
+      //elecLine(x,cy+molSize*0.45+4,x-molSize*0.52,nh3LblY+fs*0.9,ba);
+      if(i===0&&ba>0.5){
+        const midY=(cy+molSize*0.45+nh3LblY)/2;
+        ctx.globalAlpha=ba;
+        ctx.font=`bold ${Math.round(fs)}px Arial`; ctx.fillStyle='#e65100'; ctx.textAlign='center';
+        ctx.fillText('⚡ electrostatic',x+molSize*0.75,midY);
+        ctx.globalAlpha=1;
+      }
+    }
+  });
+}
+
+function layerPEI(lo,p){
+  const{xs,molSize,peiCY,auCY,cooR,fs}=lo;
+  if(peiCY===null) return;
+  const cooTopY = auCY - cooR - fs*0.8;
+  xs.forEach((x,i)=>{
+    const d=i*0.10;
+    const lp=eOut(clamp((p-d)/(1-d*0.5+0.001)));
+    const cx=(W+160)+(x-(W+160))*lp;
+    ctx.globalAlpha=clamp(lp*2); drawMol(IMG.pei,cx,peiCY,molSize); ctx.globalAlpha=1;
+
+    if(lp>0.35) nh2Ring(cx,peiCY,molSize*0.5,5,clamp((lp-0.35)/0.4),fs);
+
+    if(lp>0.78){
+      const ba=clamp((lp-0.78)/0.22);
+      for(let j=0;j<3;j++){
+        const f=(j/2-0.5)*0.5;
+        elecLine(cx+f*molSize*1.1,peiCY+molSize*0.45+4,cx+f*molSize*0.55,cooTopY+2,ba);
+      }
+      if(i===0&&ba>0.5){
+        const midY=(peiCY+molSize*0.45+cooTopY)/2;
+        ctx.globalAlpha=ba;
+        ctx.font=`bold ${Math.round(fs)}px Arial`; ctx.fillStyle='#e65100'; ctx.textAlign='center';
+        ctx.fillText('⚡ electrostatic',cx+molSize*0.75,midY);
+        ctx.globalAlpha=1;
+      }
+    }
+  });
+}
+
+function draw(){
+  if(!ctx) return;
+  ctx.clearRect(0,0,W,H); ctx.setLineDash([]);
+  const lo=getL(currentStep);
+  drawSubstrate(lo);
+  if(currentStep===0){ drawSi(lo,true); }
+  if(currentStep===1){ drawSi(lo,false); layerAPTMS(lo,prog[1]||0); }
+  if(currentStep===2){ drawSi(lo,false); layerAPTMS(lo,1); layerAuNP(lo,prog[2]||0); }
+  if(currentStep===3){ drawSi(lo,false); layerAPTMS(lo,1); layerAuNP(lo,1); layerPEI(lo,prog[3]||0); }
+}
+
+function clamp(t){return Math.max(0,Math.min(1,t));}
+function eOut(t){return 1-Math.pow(1-t,3);}
+function eInOut(t){return t<0.5?2*t*t:1-Math.pow(-2*t+2,2)/2;}
+
+function startAnim(s){
+  if(animated[s]){draw();return;}
+  animated[s]=true;
+  if(s===0){prog[0]=1;draw();return;}
+  const dur=s===1?1800:s===2?2000:2400;
+  let t0=null;
+  function fr(ts){
+    if(!t0) t0=ts;
+    const t=Math.min(1,(ts-t0)/dur);
+    prog[s]=eInOut(t); draw();
+    if(t<1) animId=requestAnimationFrame(fr);
+  }
+  animId=requestAnimationFrame(fr);
+}
+
+function goTo(s){
+  if(animId){cancelAnimationFrame(animId);animId=null;}
+  currentStep=s;
+  const st=STEPS[s];
+  document.getElementById('info-step').textContent=st.num;
+  document.getElementById('info-title').textContent=st.title;
+  document.getElementById('info-desc').innerHTML=st.desc;
+  const b=document.getElementById('info-badge');
+  b.className='badge '+st.badge; b.textContent=st.badgeText;
+  document.getElementById('step-label').textContent=`STEP ${s+1} / ${totalSteps}`;
+  document.getElementById('btn-prev').disabled=(s===0);
+  document.getElementById('btn-next').disabled=(s===totalSteps-1);
+  document.querySelectorAll('.sdot').forEach((d,i)=>{
+    d.className='sdot'+(i===s?' active':i<s?' done':'');
+  });
+  startAnim(s);
+}
+
+function changeStep(d){
+  const n=currentStep+d;
+  if(n<0||n>=totalSteps) return;
+  goTo(n);
+}
+</script>
+</body>
+</html>

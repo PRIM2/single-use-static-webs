@@ -1,0 +1,972 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Nano-Engineer Pro: Lab + Guide</title>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    <style>
+        :root {
+            --bg:        #f7f4ee;
+            --surface:   #ffffff;
+            --gold:      #c9972b;
+            --gold-light:#e8c96a;
+            --ink:       #111111;
+            --muted:     #555550;
+            --border:    #d8d3c8;
+            --code-bg:   #1a1a18;
+            --code-text: #f7f4ee;
+            --green:     #2ecc71;
+            --red:       #e74c3c;
+            --yellow:    #f1c40f;
+            --blue:      #3264c8;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'DM Sans', sans-serif;
+            background-color: var(--bg);
+            color: var(--ink);
+            line-height: 1.75;
+            overflow-x: hidden;
+        }
+
+        /* ── GLOBAL HEADER ── */
+        #global-header {
+            background: var(--ink);
+            color: var(--bg);
+            padding: 0;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            border-bottom: 3px solid var(--gold);
+        }
+
+        .tab-bar {
+            display: flex;
+            width: 100%;
+        }
+
+        .tab-btn {
+            flex: 1;
+            padding: 16px 20px;
+            background: transparent;
+            color: #888;
+            border: none;
+            font-family: 'DM Sans', sans-serif;
+            font-size: 0.8rem;
+            font-weight: 500;
+            letter-spacing: 0.15em;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: all 0.2s;
+            border-bottom: 3px solid transparent;
+            margin-bottom: -3px;
+        }
+
+        .tab-btn.active {
+            color: var(--gold);
+            border-bottom-color: var(--gold);
+        }
+
+        .tab-btn:hover:not(.active) { color: #ccc; }
+
+        /* ── VIEWS ── */
+        .view { display: none; }
+        .view.active { display: block; }
+
+        /* ════════════════════════════════
+           VIEW 1: SIMULATOR
+        ════════════════════════════════ */
+        #view-lab {
+            height: calc(100vh - 51px);
+            display: none;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        #view-lab.active { display: flex; }
+
+        .lab-layout {
+            display: flex;
+            flex: 1;
+            gap: 0;
+            height: 100%;
+            overflow: hidden;
+        }
+
+        #labCanvas {
+            background: white;
+            flex: 1;
+            min-width: 0;
+            display: block;
+        }
+
+        .sidebar {
+            width: 260px;
+            min-width: 220px;
+            background: #1a1a18;
+            color: #eee;
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            overflow-y: auto;
+            border-left: 1px solid #333;
+        }
+
+        .stat { }
+        .stat label {
+            display: block;
+            font-size: 0.68rem;
+            color: var(--gold);
+            letter-spacing: 0.14em;
+            text-transform: uppercase;
+            margin-bottom: 2px;
+        }
+        .stat span {
+            font-size: 1.1rem;
+            font-weight: bold;
+        }
+
+        .sep { border: none; border-top: 1px solid #333; margin: 2px 0; }
+
+        .btn-group { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 4px; }
+        .btn-group-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+
+        .lab-btn {
+            padding: 7px 4px;
+            background: #2a2a28;
+            color: #ccc;
+            border: 1px solid #444;
+            cursor: pointer;
+            font-family: 'DM Sans', sans-serif;
+            font-size: 0.75rem;
+            transition: all 0.15s;
+            border-radius: 2px;
+        }
+        .lab-btn:hover { background: #444; color: white; }
+        .lab-btn.active-mat { background: var(--gold); color: #111; border-color: var(--gold); font-weight: 600; }
+
+        .controls-hint {
+            font-size: 0.72rem;
+            color: #666;
+            border-top: 1px solid #2a2a28;
+            padding-top: 8px;
+            line-height: 1.8;
+        }
+
+        /* Sliders */
+        .slider-row {
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+        }
+        .slider-row label {
+            font-size: 0.68rem;
+            color: var(--gold);
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+        }
+        .slider-row input[type=range] {
+            width: 100%;
+            accent-color: var(--gold);
+            height: 4px;
+        }
+
+        /* ── MOBILE LANDSCAPE ── */
+        @media (max-width: 700px) {
+            .sidebar {
+                width: 180px;
+                min-width: 160px;
+                padding: 10px;
+                gap: 8px;
+                font-size: 0.85rem;
+            }
+            .stat span { font-size: 0.95rem; }
+            .controls-hint { display: none; }
+        }
+
+        @media (max-width: 500px) {
+            .sidebar { width: 150px; min-width: 130px; padding: 8px; }
+            .btn-group { grid-template-columns: 1fr; }
+        }
+
+        /* ════════════════════════════════
+           VIEW 2: GUIDE
+        ════════════════════════════════ */
+        #view-guide {
+            overflow-y: auto;
+            height: calc(100vh - 51px);
+        }
+
+        #view-guide header {
+            background: var(--ink);
+            color: var(--bg);
+            padding: 50px 40px 44px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        #view-guide header::before {
+            content: '';
+            position: absolute;
+            top: -60px; right: -60px;
+            width: 280px; height: 280px;
+            background: var(--gold);
+            border-radius: 50%;
+            opacity: 0.15;
+        }
+
+        #view-guide header .label {
+            font-size: 0.7rem;
+            letter-spacing: 0.22em;
+            text-transform: uppercase;
+            color: var(--gold);
+            margin-bottom: 14px;
+        }
+
+        #view-guide header h1 {
+            font-family: 'Playfair Display', serif;
+            font-size: clamp(1.8rem, 4vw, 3.2rem);
+            font-weight: 900;
+            line-height: 1.05;
+            color: #fff;
+        }
+
+        #view-guide header h1 em { color: var(--gold); font-style: normal; }
+
+        #view-guide header p {
+            margin-top: 14px;
+            color: #aaa;
+            font-size: 0.95rem;
+            font-weight: 300;
+            max-width: 500px;
+        }
+
+        .guide-container {
+            max-width: 960px;
+            margin: 0 auto;
+            padding: 40px 28px 70px;
+        }
+
+        h2 {
+            font-family: 'Playfair Display', serif;
+            font-size: 1.45rem;
+            font-weight: 700;
+            color: var(--ink);
+            margin-top: 52px;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        h2::before {
+            content: '';
+            display: inline-block;
+            width: 30px;
+            height: 3px;
+            background: var(--gold);
+            flex-shrink: 0;
+        }
+
+        h3 {
+            font-family: 'DM Sans', sans-serif;
+            font-size: 0.7rem;
+            font-weight: 500;
+            letter-spacing: 0.18em;
+            text-transform: uppercase;
+            color: var(--gold);
+            margin-bottom: 12px;
+        }
+
+        .formula-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-top: 3px solid var(--gold);
+            padding: 24px 28px;
+            margin: 18px 0;
+            border-radius: 2px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+        }
+
+        .formula-card p {
+            margin-top: 12px;
+            font-size: 0.9rem;
+            color: var(--muted);
+            font-weight: 300;
+        }
+
+        .formula-card.dark {
+            background: var(--code-bg);
+            border-top-color: var(--gold);
+            border-color: #333;
+            color: var(--code-text);
+        }
+
+        .formula-card.dark p { color: #aaa; }
+
+        .legend {
+            margin-top: 14px;
+            padding-top: 10px;
+            border-top: 1px dashed var(--border);
+            font-size: 0.83rem;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+            gap: 6px;
+        }
+
+        .dark .legend { border-top-color: #444; color: #bbb; }
+        .legend span { color: var(--gold); font-weight: 500; }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+            gap: 18px;
+            margin-top: 18px;
+        }
+
+        .param-box {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            padding: 20px 22px;
+            border-radius: 2px;
+        }
+
+        .param-box strong {
+            display: block;
+            font-family: 'Playfair Display', serif;
+            font-size: 1rem;
+            color: var(--ink);
+            margin-bottom: 8px;
+        }
+
+        .param-box p { font-size: 0.88rem; color: var(--muted); font-weight: 300; }
+
+        ul { margin-top: 10px; padding-left: 16px; color: var(--muted); font-size: 0.88rem; font-weight: 300; }
+        li { margin-bottom: 4px; }
+        li strong { color: var(--ink); font-weight: 500; }
+
+        .guide-canvas { margin-top: 14px; max-height: 180px; width: 100%; }
+
+        footer {
+            text-align: center;
+            padding: 28px;
+            font-size: 0.75rem;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            color: var(--muted);
+            border-top: 1px solid var(--border);
+        }
+
+        @media (max-width: 600px) {
+            .guide-container { padding: 24px 16px 50px; }
+            #view-guide header { padding: 36px 20px 30px; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- TAB BAR -->
+<div id="global-header">
+    <div class="tab-bar">
+        <button class="tab-btn active" onclick="switchTab('lab')">⚗️ Ballistic Simulator</button>
+        <button class="tab-btn" onclick="switchTab('guide')">📐 Formula Guide</button>
+    </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     VIEW 1: SIMULATOR
+══════════════════════════════════════ -->
+<div id="view-lab" class="view active">
+    <div class="lab-layout">
+        <canvas id="labCanvas"></canvas>
+
+        <div class="sidebar">
+            <div class="stat">
+                <label>Material</label>
+                <span id="txtMat">Silicon (Si)</span>
+            </div>
+
+            <div class="btn-group">
+                <button class="lab-btn active-mat" onclick="setMaterial('1')" id="btn1">Si</button>
+                <button class="lab-btn" onclick="setMaterial('2')" id="btn2">InGaAs</button>
+                <button class="lab-btn" onclick="setMaterial('3')" id="btn3">CNT</button>
+            </div>
+
+            <hr class="sep">
+
+            <div class="slider-row">
+                <label>Temperature: <strong id="lblT">300 K</strong></label>
+                <input type="range" id="sliderT" min="10" max="500" value="300" step="5" oninput="T=+this.value; document.getElementById('lblT').textContent=T+' K'">
+            </div>
+
+            <div class="slider-row">
+                <label>Length L: <strong id="lblL">40 nm</strong></label>
+                <input type="range" id="sliderL" min="5" max="200" value="40" step="1" oninput="Lnm=+this.value; document.getElementById('lblL').textContent=Lnm+' nm'">
+            </div>
+
+            <hr class="sep">
+
+            <div class="stat">
+                <label>Effective λ</label>
+                <span id="txtLambda">—</span>
+            </div>
+            <div class="stat">
+                <label>Ballisticity B</label>
+                <span id="txtB" style="font-size:1.5rem">—</span>
+            </div>
+            <div class="stat">
+                <label>Quantum tunneling</label>
+                <span id="txtTunnel">—</span>
+            </div>
+            <div class="stat">
+                <label>Regime</label>
+                <span id="txtRegime" style="font-size:0.85rem; color: var(--gold)">—</span>
+            </div>
+
+            <hr class="sep">
+
+            <div class="controls-hint">
+                ⌨️ <strong style="color:#aaa">Shortcuts:</strong><br>
+                ↑↓ Temperature<br>
+                ←→ Length L<br>
+                1 / 2 / 3 Material
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     VIEW 2: GUIDE
+══════════════════════════════════════ -->
+<div id="view-guide" class="view">
+    <header>
+        <p class="label">Mathematical Modelling · Complete Transistors</p>
+        <h1><em>Survival</em> Guide:<br>Transistor Formulas</h1>
+        <p>Technical, thermal, and operational analysis for BJTs, MOSFETs, and IGBTs, including quantum limits and the ballistic regime.</p>
+    </header>
+
+    <div class="guide-container">
+
+        <h2>1. Universal Switching Formulas</h2>
+        <div class="formula-card dark">
+            <h3>Instantaneous Power and Dissipation</h3>
+            $$P_D = V \cdot I$$
+            <div class="legend">
+                <div><span>P<sub>D</sub></span>: Dissipated power (W)</div>
+                <div><span>V</span>: Applied voltage (V)</div>
+                <div><span>I</span>: Current (A)</div>
+            </div>
+            <p>Origin of heating. In BJTs, V<sub>CE</sub>I<sub>C</sub> is used, and in MOSFETs, V<sub>DS</sub>I<sub>D</sub> is used.</p>
+        </div>
+
+        <div class="formula-card dark">
+            <h3>Conservación de Current</h3>
+            $$I_E = I_B + I_C \qquad I_S = I_G + I_D$$
+            <div class="legend">
+                <div><span>I<sub>E</sub></span>: Emitter</div>
+                <div><span>I<sub>B</sub></span>: Base</div>
+                <div><span>I<sub>C</sub></span>: Collector</div>
+                <div><span>I<sub>S/G/D</sub></span>: Source/Gate/Drain</div>
+            </div>
+        </div>
+
+        <h2>2. Conduction Losses</h2>
+        <div class="formula-card">
+            <h3>MOSFET (Joule’s Law)</h3>
+            $$P_{cond} = I_D^2 \cdot R_{DS(on)}$$
+            <div class="legend">
+                <div><span>R<sub>DS(on)</sub></span>: Drain-source resistance</div>
+            </div>
+            <canvas id="condGraph" class="guide-canvas"></canvas>
+        </div>
+
+        <div class="formula-card dark">
+            <h3>BJT / IGBT</h3>
+            $$P_{cond} = V_{CE(sat)} \cdot I_C$$
+            <div class="legend">
+                <div><span>V<sub>CE(sat)</sub></span>: Tensión de saturación</div>
+            </div>
+            <p>Indica la caída de tensión fija cuando el transistor está totalmente encendido.</p>
+        </div>
+
+        <h2>3. Switching Losses</h2>
+        <div class="formula-card">
+            <h3>Switching Power</h3>
+            $$P_{sw} = \frac{1}{2} V I (t_{on} + t_{off}) f$$
+            <div class="legend">
+                <div><span>t<sub>on/off</sub></span>: Switching time</div>
+                <div><span>f</span>: Frequency (Hz)</div>
+            </div>
+            <canvas id="swGraph" class="guide-canvas"></canvas>
+        </div>
+
+        <h2>4. Thermal Analysis</h2>
+        <div class="formula-card">
+            <h3>Temperature de Unión</h3>
+            $$T_J = T_A + (P_{total} \cdot \theta_{JA})$$
+            <div class="legend">
+                <div><span>T<sub>J</sub></span>: Junction temp. (°C)</div>
+                <div><span>T<sub>A</sub></span>: Ambient temp. (°C)</div>
+                <div><span>&theta;<sub>JA</sub></span>: Thermal resistance</div>
+            </div>
+            <canvas id="tempGraph" class="guide-canvas"></canvas>
+        </div>
+
+        <h2>5. Gains and Sensitivity</h2>
+        <div class="grid">
+            <div class="param-box">
+                <strong>Gain (&beta;)</strong>
+                $$\beta = \frac{I_C}{I_B}$$
+                <p>Transfer ratio in a BJT.</p>
+            </div>
+            <div class="param-box">
+                <strong>Transconductance (g<sub>m</sub>)</strong>
+                $$g_m = \frac{\Delta I_D}{\Delta V_{GS}}$$
+                <p>MOSFET/IGBT sensitivity.</p>
+            </div>
+        </div>
+
+        <h2>6. Capacitances and Speed</h2>
+        <div class="formula-card dark">
+            <h3>Frequency de Transición</h3>
+            $$f_T = \frac{g_m}{2\pi (C_{gs} + C_{gd})}$$
+            <div class="legend">
+                <div><span>f<sub>T</sub></span>: Cutoff freq.</div>
+                <div><span>C<sub>xx</sub></span>: Internal caps. (F)</div>
+            </div>
+        </div>
+
+        <h2>7. Figure of Merit (FOM)</h2>
+        <div class="formula-card">
+            <h3>FOM = R<sub>DS(on)</sub> · Q<sub>g</sub></h3>
+            <div class="legend">
+                <div><span>Q<sub>g</sub></span>: Gate charge (C)</div>
+            </div>
+            <canvas id="fomGraph" class="guide-canvas"></canvas>
+        </div>
+
+        <h2>8. Límites del Escalado y Regime Balístico</h2>
+
+        <div class="formula-card dark">
+            <h3>Ballisticity Coefficient (B)</h3>
+            $$B = \frac{\lambda_{eff}}{L + \lambda_{eff}}$$
+            <div class="legend">
+                <div><span>&lambda;<sub>eff</sub></span>: Mean free path</div>
+                <div><span>L</span>: Channel length</div>
+            </div>
+            <p>If L &lt; &lambda;, electrons cross without collisions (B &rarr; 1). This is heat-free transport.</p>
+            <canvas id="ballisticGraph" class="guide-canvas"></canvas>
+        </div>
+
+        <div class="formula-card">
+            <h3>Factor 1 · Temperature y Phonons</h3>
+            $$\lambda_{ac} \propto T^{-3/2}$$
+            <div class="legend">
+                <div><span>T</span>: Temperature (K)</div>
+                <div><span>&lambda;<sub>ac</sub></span>: Acoustic path</div>
+            </div>
+            <p>At higher T, atoms vibrate (phonons) and collide with electrons, destroying ballisticity.</p>
+            <canvas id="tempFactorGraph" class="guide-canvas"></canvas>
+        </div>
+
+        <div class="formula-card dark">
+            <h3>Factor 2 · Crystal Lattice and Material</h3>
+            $$\lambda \approx \frac{\hbar}{e} \sqrt{2\pi n} \cdot \mu$$
+            <div class="legend">
+                <div><span>&hbar;</span>: Reduced Planck constant</div>
+                <div><span>&mu;</span>: Mobility</div>
+                <div><span>n</span>: Carrier density</div>
+            </div>
+            <ul>
+                <li><strong style="color:#e8c96a">Si:</strong> &lambda; &approx; 10 nm</li>
+                <li><strong style="color:#e8c96a">InGaAs:</strong> &lambda; &approx; 100 nm</li>
+                <li><strong style="color:#e8c96a">CNT:</strong> &lambda; &gt; 1000 nm</li>
+            </ul>
+            <canvas id="materialGraph" class="guide-canvas"></canvas>
+        </div>
+
+        <div class="formula-card">
+            <h3>Factor 3 · Architecture (GAA)</h3>
+            $$\lambda_{elec} = \sqrt{\frac{\epsilon_{ch}}{\epsilon_{ox}} t_{ch} t_{ox}}$$
+            <div class="legend">
+                <div><span>&epsilon;</span>: Permittivity</div>
+                <div><span>t<sub>ch/ox</sub></span>: Thicknesses</div>
+            </div>
+            <p>In Gate-All-Around (GAA), the gate surrounds the channel to maximize electrostatic control.</p>
+            <canvas id="gaaGraph" class="guide-canvas"></canvas>
+        </div>
+
+        <div class="formula-card dark">
+            <h3>Factor 4 · Quantum Tunneling (SDT)</h3>
+            $$T_{tun} \approx \exp\left( -2L \sqrt{\frac{2m^*}{\hbar^2} \Delta V} \right)$$
+            <div class="legend">
+                <div><span>m<sup>*</sup></span>: Effective mass</div>
+                <div><span>&Delta;V</span>: Potential barrier</div>
+            </div>
+            <p>If L &lt; 5 nm, the electron “passes through” the barrier even when off. This is the unavoidable quantum leakage.</p>
+            <canvas id="tunnelGraph" class="guide-canvas"></canvas>
+        </div>
+
+        <div class="formula-card">
+            <h3>Factor 5 · Interface Roughness (SRS)</h3>
+            $$\mu_{SRS} \propto \left( \frac{1}{\Delta \cdot \Lambda} \right)^2$$
+            <div class="legend">
+                <div><span>&Delta;</span>: Roughness height</div>
+                <div><span>&Lambda;</span>: Correlation length</div>
+            </div>
+            <p>The Si/SiO2 surface is not flat at the atomic scale; electrons bounce off the interface “mountains”.</p>
+            <canvas id="roughnessGraph" class="guide-canvas"></canvas>
+        </div>
+
+    </div>
+    <footer>Mathematical Modelling · Nano-Engineer Pro</footer>
+</div>
+
+
+<!-- ══════════════════════════════════════
+     JS TABS
+══════════════════════════════════════ -->
+<script>
+function switchTab(name) {
+    document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById('view-' + name).classList.add('active');
+    event.currentTarget.classList.add('active');
+    if (name === 'guide') initCharts();
+}
+</script>
+
+<!-- ══════════════════════════════════════
+     JS SIMULATOR
+══════════════════════════════════════ -->
+<script>
+const canvas = document.getElementById('labCanvas');
+const ctx    = canvas.getContext('2d');
+
+// ── Estado ──
+let T    = 300;
+let Lnm  = 40;   // in nm (real)
+let currentMat = "1";
+
+const MATERIALES = {
+    "1": { name: "Silicon (Si)",    lambda0: 10,   color: "#a9b2ac", mEff: 0.36, dV: 0.8 },
+    "2": { name: "InGaAs",          lambda0: 100,  color: "#648296", mEff: 0.041,dV: 0.6 },
+    "3": { name: "Nanotube (CNT)",  lambda0: 1000, color: "#3a3a42", mEff: 0.02, dV: 0.5 }
+};
+
+// Tunneling: T_tun ≈ exp(-2L * sqrt(2m*ΔV/ħ²))
+// We use nm and eV units, constant k = sqrt(2*0.511e6 eV/c² * eV) / (ħc)
+// Simplified: T_tun ≈ exp(-L_nm * factor_material)
+function tunnelProb(mat, Lnm) {
+    // kappa ≈ sqrt(2 * mEff * me * dV) / ħ en nm⁻¹
+    // ħ en eV·s, me en eV/c², c = 3e8. Simplified:
+    // kappa (nm⁻¹) ≈ 5.12 * sqrt(mEff * dV)
+    const kappa = 5.12 * Math.sqrt(mat.mEff * mat.dV);
+    return Math.exp(-2 * Lnm * kappa);
+}
+
+function lambdaEff(mat, T) {
+    return mat.lambda0 * Math.pow(300 / T, 1.5);
+}
+
+function balisticidad(lambda, Lnm) {
+    return lambda / (Lnm + lambda);
+}
+
+// ── Electrons ──
+class Electron {
+    constructor() { this.reset(); }
+    reset() {
+        this.x = 0;
+        this.y = 0;
+        this.launched = false;
+        this.collided = false;
+        this.tunneled = false;
+        this.done     = false;
+        this.vy = (Math.random() - 0.5) * 0.4;
+    }
+    init(sx, sy, ch) {
+        this.x = sx;
+        this.baseY = sy + ch * Math.random();
+        this.y = this.baseY;
+        this.launched = true;
+    }
+}
+
+let electrons = Array.from({ length: 24 }, () => new Electron());
+let frameCount = 0;
+
+function setMaterial(id) {
+    currentMat = id;
+    document.querySelectorAll('.lab-btn[id^=btn]').forEach(b => b.classList.remove('active-mat'));
+    document.getElementById('btn' + id).classList.add('active-mat');
+    electrons.forEach(e => e.reset());
+}
+
+// Keyboard
+window.addEventListener('keydown', e => {
+    const key = e.key;
+    if (key === "ArrowUp")    { T = Math.min(500, T + 5);    document.getElementById('sliderT').value = T; document.getElementById('lblT').textContent = T + ' K'; }
+    if (key === "ArrowDown")  { T = Math.max(10,  T - 5);    document.getElementById('sliderT').value = T; document.getElementById('lblT').textContent = T + ' K'; }
+    if (key === "ArrowRight") { Lnm = Math.min(200, Lnm+1);  document.getElementById('sliderL').value = Lnm; document.getElementById('lblL').textContent = Lnm + ' nm'; }
+    if (key === "ArrowLeft")  { Lnm = Math.max(1,   Lnm-1);  document.getElementById('sliderL').value = Lnm; document.getElementById('lblL').textContent = Lnm + ' nm'; }
+    if (key === "1") setMaterial("1");
+    if (key === "2") setMaterial("2");
+    if (key === "3") setMaterial("3");
+});
+
+function lerp(a,b,t){ return a + (b-a)*t; }
+
+function draw() {
+    canvas.width  = canvas.offsetWidth;
+    canvas.height = canvas.offsetHeight;
+    const W = canvas.width, H = canvas.height;
+
+    const mat     = MATERIALES[currentMat];
+    const lEff    = lambdaEff(mat, T);
+    const B       = balisticidad(lEff, Lnm);
+    const Ttun    = tunnelProb(mat, Lnm);
+
+    // ── UI ──
+    document.getElementById('txtMat').textContent    = mat.name;
+    document.getElementById('txtLambda').textContent = lEff.toFixed(1) + ' nm';
+    document.getElementById('txtB').textContent      = Math.round(B * 100) + '%';
+    document.getElementById('txtB').style.color      = B > 0.7 ? '#2ecc71' : (B < 0.3 ? '#e74c3c' : '#f1c40f');
+
+    const tunPct = (Ttun * 100).toExponential(1);
+    document.getElementById('txtTunnel').textContent  = tunPct + '%';
+    document.getElementById('txtTunnel').style.color  = Ttun > 0.01 ? '#e74c3c' : (Ttun > 1e-4 ? '#f1c40f' : '#2ecc71');
+
+    let regime = B > 0.85 ? '⚡ Pure ballistic' :
+                 B > 0.5  ? '〜 Semi-ballistic'  :
+                 Lnm < 5  ? '🌀 Tunneling-dominated' :
+                             '🔥 Diffusive';
+    document.getElementById('txtRegime').textContent = regime;
+
+    // ── Geometría del transistor ──
+    const margin = 20;
+    const srcW   = Math.max(32, W * 0.07);
+    const drnW   = srcW;
+    const chH    = Math.min(H * 0.42, 180);
+    const chY    = (H - chH) / 2 + 20;
+
+    // L visual: proporcional a Lnm con límites razonables
+    const chW = Math.max(40, Math.min(W - srcW * 2 - margin * 4, Lnm * (W * 0.005)));
+    const chX = (W - chW) / 2;
+
+    // ── Background ──
+    ctx.fillStyle = '#fafaf8';
+    ctx.fillRect(0, 0, W, H);
+
+    // ── Phonons (red dots, density ∝ T) ──
+    const numPhonons = Math.floor((T / 500) * 120);
+    ctx.fillStyle = 'rgba(220,60,60,0.55)';
+    for (let i = 0; i < numPhonons; i++) {
+        const px = chX + Math.abs(Math.sin(i * 4567.1)) * chW;
+        const py = chY + Math.abs(Math.cos(i * 1234.7)) * chH;
+        const r  = 1.5 + Math.abs(Math.sin(i * 89.3)) * 1.5;
+        ctx.beginPath();
+        ctx.arc(px, py, r, 0, Math.PI * 2);
+        ctx.fill();
+    }
+
+    // ── Channel ──
+    ctx.fillStyle = mat.color;
+    ctx.globalAlpha = 0.35 + B * 0.35;
+    ctx.fillRect(chX, chY, chW, chH);
+    ctx.globalAlpha = 1;
+
+    // Channel border
+    ctx.strokeStyle = mat.color;
+    ctx.lineWidth = 2;
+    ctx.strokeRect(chX, chY, chW, chH);
+
+    // ── Source ──
+    ctx.fillStyle = '#555';
+    ctx.fillRect(chX - srcW, chY - 16, srcW, chH + 32);
+    ctx.fillStyle = '#ccc';
+    ctx.font = `bold ${Math.max(9,W*0.013)}px DM Sans`;
+    ctx.textAlign = 'center';
+    ctx.fillText('S', chX - srcW/2, H/2 + 5);
+
+    // ── Drain ──
+    ctx.fillStyle = '#555';
+    ctx.fillRect(chX + chW, chY - 16, drnW, chH + 32);
+    ctx.fillStyle = '#ccc';
+    ctx.fillText('D', chX + chW + drnW/2, H/2 + 5);
+
+    // ── Gate ──
+    ctx.fillStyle = '#c9972b';
+    ctx.fillRect(chX, chY - 28, chW, 18);
+    ctx.fillStyle = '#111';
+    ctx.font = `${Math.max(9, W*0.012)}px DM Sans`;
+    ctx.fillText('GATE', chX + chW/2, chY - 14);
+
+    // ── Electrons ──
+    frameCount++;
+
+    // Launch new electrons periodically
+    if (frameCount % 8 === 0) {
+        const idle = electrons.find(e => !e.launched && !e.done);
+        if (idle) idle.init(chX, chY, chH);
+    }
+
+    electrons.forEach(e => {
+        if (!e.launched) return;
+
+        const speed = 2.5 + lEff * 0.01;
+        e.x += speed;
+        e.y += e.vy;
+        if (e.y < chY) { e.y = chY; e.vy *= -1; }
+        if (e.y > chY + chH) { e.y = chY + chH; e.vy *= -1; }
+
+        // Phonon collision
+        if (!e.collided && !e.tunneled) {
+            const scatterProb = (T / 500) * (Lnm / 200) * (10 / mat.lambda0) * 0.06;
+            if (Math.random() < scatterProb) {
+                e.collided = true;
+                e.vy = (Math.random() - 0.5) * 3;
+            }
+        }
+
+        // Tunneling: if it reaches the drain appearing to “pass through without permission”
+        if (e.x > chX + chW) {
+            e.done = true;
+            if (Math.random() < Ttun * 20) e.tunneled = true;
+        }
+
+        // Draw
+        if (!e.done) {
+            let color = '#3264c8';
+            if (e.collided) color = '#e74c3c';
+            ctx.beginPath();
+            ctx.arc(e.x, e.y, 4, 0, Math.PI * 2);
+            ctx.fillStyle = color;
+            ctx.fill();
+            ctx.beginPath();
+            ctx.arc(e.x, e.y, 4, 0, Math.PI * 2);
+            ctx.strokeStyle = 'rgba(255,255,255,0.6)';
+            ctx.lineWidth = 1;
+            ctx.stroke();
+        }
+    });
+
+    // Reset finished electrons
+    electrons.forEach(e => {
+        if (e.done && Math.random() < 0.08) e.reset();
+    });
+
+    // ── B legend ──
+    const bW = Math.min(200, chW);
+    const bX = chX + (chW - bW) / 2;
+    const bY = chY + chH + 14;
+    ctx.fillStyle = '#eee';
+    ctx.fillRect(bX, bY, bW, 8);
+    ctx.fillStyle = B > 0.7 ? '#2ecc71' : (B < 0.3 ? '#e74c3c' : '#f1c40f');
+    ctx.fillRect(bX, bY, bW * B, 8);
+    ctx.font = `${Math.max(9,W*0.011)}px DM Sans`;
+    ctx.fillStyle = '#555';
+    ctx.textAlign = 'left';
+    ctx.fillText('B = ' + Math.round(B*100) + '%   λ=' + lEff.toFixed(0) + 'nm   L=' + Lnm + 'nm   T=' + T + 'K', bX, bY + 22);
+
+    // Quantum tunneling warning
+    if (Lnm <= 5) {
+        ctx.save();
+        ctx.globalAlpha = 0.15 + Math.abs(Math.sin(frameCount * 0.04)) * 0.1;
+        ctx.fillStyle = '#e74c3c';
+        ctx.fillRect(chX, chY, chW, chH);
+        ctx.restore();
+        ctx.fillStyle = '#e74c3c';
+        ctx.font = `bold ${Math.max(10, W*0.013)}px DM Sans`;
+        ctx.textAlign = 'center';
+        ctx.fillText('⚠ Quantum tunneling activo (SDT)', chX + chW/2, chY + chH/2);
+    }
+
+    requestAnimationFrame(draw);
+}
+
+draw();
+</script>
+
+<!-- ══════════════════════════════════════
+     JS GUIDE (Charts — initialized when opening the tab)
+══════════════════════════════════════ -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+let chartsInitialized = false;
+
+function initCharts() {
+    if (chartsInitialized) return;
+    chartsInitialized = true;
+
+    const gold     = '#c9972b';
+    const goldFill = 'rgba(201,151,43,0.15)';
+
+    const base = {
+        borderColor: gold, backgroundColor: goldFill,
+        borderWidth: 2, tension: 0.3, fill: true,
+        pointRadius: 3, pointBackgroundColor: gold
+    };
+
+    const ax  = { ticks: { color: '#555550', font: { family: 'DM Sans' } }, grid: { color: 'rgba(0,0,0,0.06)' } };
+    const axD = { ticks: { color: '#aaa',    font: { family: 'DM Sans' } }, grid: { color: 'rgba(255,255,255,0.06)' } };
+
+    new Chart(document.getElementById('condGraph'), {
+        type: 'line',
+        data: { labels: [0,2,4,6,8,10], datasets: [{ label: 'Pcond = I²·R', data: [0,0.4,1.6,3.6,6.4,10], ...base }] },
+        options: { scales: { x: ax, y: ax } }
+    });
+    new Chart(document.getElementById('swGraph'), {
+        type: 'line',
+        data: { labels: [0,10,20,30,40,50], datasets: [{ label: 'Psw vs Freq.', data: [0,2,4,6,8,10], ...base }] },
+        options: { scales: { x: ax, y: ax } }
+    });
+    new Chart(document.getElementById('tempGraph'), {
+        type: 'line',
+        data: { labels: [0,5,10,15,20], datasets: [{ label: 'TJ vs P', data: [25,50,75,100,125], ...base }] },
+        options: { scales: { x: ax, y: ax } }
+    });
+    new Chart(document.getElementById('fomGraph'), {
+        type: 'scatter',
+        data: { datasets: [{ label: 'Transistors', data: [{x:2,y:10},{x:6,y:30}], borderColor: gold, backgroundColor: gold, pointRadius: 8 }] },
+        options: { scales: { x: { ...ax, title:{display:true,text:'RDSon'}}, y: { ...ax, title:{display:true,text:'Qg'}} } }
+    });
+    new Chart(document.getElementById('ballisticGraph'), {
+        type: 'line',
+        data: { labels: [2,5,10,20,50,100], datasets: [{ label: 'B (λ=20nm)', data: [0.91,0.80,0.67,0.50,0.29,0.17], ...base }] },
+        options: { scales: { x: axD, y: { ...axD, min:0, max:1 } }, plugins: { legend: { labels: { color: '#ccc' } } } }
+    });
+    new Chart(document.getElementById('tempFactorGraph'), {
+        type: 'line',
+        data: { labels: [100,200,300,400,500], datasets: [{ label: 'λ acústico vs Temp (K)', data: [31.6,11.1,6.0,3.9,2.8], ...base }] },
+        options: { scales: { x: { ...ax, title:{display:true,text:'Temperature T (K)'}}, y: { ...ax, title:{display:true,text:'λ (nm)'}}} }
+    });
+    new Chart(document.getElementById('materialGraph'), {
+        type: 'bar',
+        data: { labels: ['Silicio','InGaAs','CNT'], datasets: [{ label: 'λ (nm)', data: [10,100,1000], backgroundColor: gold, borderRadius: 4 }] },
+        options: { scales: { x: axD, y: { ...axD, type:'logarithmic', title:{display:true,text:'λ (nm) - Log Scale'}} }, plugins: { legend: { display:false } } }
+    });
+    new Chart(document.getElementById('gaaGraph'), {
+        type: 'line',
+        data: { labels: [1,2,3,4,5], datasets: [{ label: 'Electrostatic control vs Thickness', data: [1.0,1.41,1.73,2.0,2.23], ...base }] },
+        options: { scales: { x: { ...ax, title:{display:true,text:'Oxide thickness tox (nm)'}}, y: { ...ax, title:{display:true,text:'λ elec (nm)'}}} }
+    });
+    new Chart(document.getElementById('tunnelGraph'), {
+        type: 'line',
+        data: { labels: [1,2,3,4,5], datasets: [{ label: 'Quantum Leakage', data: [0.8,0.4,0.1,0.02,0.001], ...base }] },
+        options: { scales: { x: { ...axD, title:{display:true,text:'L (nm)'}}, y: { ...axD, title:{display:true,text:'P(tunneling)'}}} , plugins: { legend: { labels: { color:'#ccc' }}}}
+    });
+    new Chart(document.getElementById('roughnessGraph'), {
+        type: 'line',
+        data: { labels: [0.1,0.2,0.3,0.4,0.5], datasets: [{ label: 'Mobility μ vs Rugosidad', data: [100,25,11.1,6.2,4.0], ...base }] },
+        options: { scales: { x: { ...ax, title:{display:true,text:'Roughness Δ (nm)'}}, y: { ...ax, title:{display:true,text:'Mobility (u.a.)'}}} }
+    });
+}
+</script>
+
+</body>
+</html>
